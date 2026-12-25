@@ -90,16 +90,47 @@ the real parser.
   retired in ShipBench 0.8.0. Radar is now the only outside consumer of
   `@shipbench/board`.
 
-When bumping ShipBench, read every changelog entry in between for
-`packages/core` and `packages/board`. Also diff the CLI's `boardServer.ts`
-and the board's `standalone.tsx`: Radar mirrors both, and fixes there (such
-as how a cleared field crosses JSON) must be copied here. Record what
-changed in DESIGN.md, under "What the published packages already provide".
-
 ShipBench changes go through that repo's normal process, because it is a
 public package. When Radar work turns up a ShipBench bug or improvement,
 don't patch `../shipbench` from here. Write it up for the user to file, and
 record it under "Pending upstream" in DESIGN.md if Radar depends on it.
+
+## Upgrading ShipBench
+
+Radar has its own copy of ShipBench: the exact `@shipbench/core` and
+`@shipbench/board` pins in `package.json`. The globally installed
+`shipbench` CLI is separate, and upgrading it changes nothing here.
+
+1. **Compare versions.** Check the latest on npm (`npm view
+   @shipbench/board version`), Radar's pins, and `shipbench --version`.
+   Radar should be at or ahead of the CLI the user's agents run (DESIGN.md,
+   "Version skew").
+2. **Read every changelog entry in between**, in `../shipbench`'s
+   `packages/core/CHANGELOG.md` and `packages/board/CHANGELOG.md` (pull
+   first). Note breaking changes, new error types, and anything touching
+   `BoardAPI`, the sizing variables, key handling, or `navigation`.
+3. **Diff the files Radar mirrors** since the last release Radar used:
+   `apps/cli/src/boardServer.ts` (-> `src/server/projectApi.ts`, `http.ts`)
+   and `packages/board/src/standalone.tsx` (-> `src/web/api.ts`). Copy
+   fixes, such as how a cleared field crosses JSON.
+4. **Upgrade both packages together, pinned exactly:**
+   `pnpm add @shipbench/core@X.Y.Z @shipbench/board@X.Y.Z`.
+5. **Adapt and test.** Fix any breaking change, add a test for each
+   behaviour Radar now depends on, and run `pnpm check`, `pnpm typecheck`,
+   and `pnpm test`.
+6. **Browser re-check** on a scratch registry and spare port (see
+   "Commands"): a short board with no page scroll, a long board with the
+   tab bar and header pinned, the detail sidebar, a task left open on a
+   hidden board, task URLs, the tab title, and no console errors.
+7. **Check "Pending upstream"** in DESIGN.md: adopt anything that shipped
+   and remove it from the list.
+8. **Raise new options, don't adopt them silently.** A new board or core
+   feature Radar could use (like 0.11.0's `navigation`) is the user's call.
+9. **Record it** in DESIGN.md: a "What X.Y.Z changed for Radar" note under
+   "What the published packages already provide", and the version in the
+   Status line and the "still true at" line.
+10. **Tell the user to restart** `pnpm dev`; the desktop launcher picks the
+    upgrade up on its next start.
 
 ## Invariants
 
@@ -124,9 +155,8 @@ record it under "Pending upstream" in DESIGN.md if Radar depends on it.
 - The board fits under the tab bar through its own sizing variables,
   `--sb-viewport-h` and `--sb-sticky-top`, set on `.radar-board` in
   `src/web/radar.css`. Never override the board's rules by class name.
-  After bumping the board, still check it in a browser: a short board with
-  no page scroll, a long board with the tab bar and header pinned, the
-  detail sidebar, and a task left open on a hidden board.
+  Every board bump still gets a browser re-check ("Upgrading ShipBench",
+  step 6).
 - The server binds `127.0.0.1` on a fixed port and rejects requests with a bad
   `Host`/`Origin` or a non-JSON write (DESIGN.md, "The local server").
 - Registry entries are declarations; derived data goes in a separate,
