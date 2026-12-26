@@ -214,6 +214,16 @@
   margin-left: auto;
 }
 
+/* "Open in VS Code" acts on the project on screen, so it sits at the far end beside the
+ * Projects menu rather than on a tab. */
+.radar-tab-editor {
+  margin-left: auto;
+}
+
+.radar-tab-editor + .radar-menu {
+  margin-left: 0;
+}
+
 .radar-menu-count {
   margin-left: 0.4rem;
   padding: 0 0.35rem;

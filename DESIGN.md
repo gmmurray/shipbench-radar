@@ -356,6 +356,10 @@ Radar closes that gap in its own server rather than copying it:
   cross-origin page can write.
 - Reject any request with an `Origin` header that is not Radar's own.
 
+One route starts a process: opening a project in VS Code (see "Open in
+VS Code" under "After v1"). It takes only a project key and opens the
+registry's path for that key, never a path from the request.
+
 ## The project registry
 
 Radar needs a list of projects. The ShipBench local-workbench spike has
@@ -652,6 +656,41 @@ Done 2026-09-23. As built:
 
 A theme toggle. (Keeping boards mounted, once listed here, shipped with board
 0.6.0; see "Mounting".)
+
+**Open in VS Code** (2026-12-25). An "Open in VS Code" button at the far
+end of the tab bar, beside "+ Projects", opens the project on screen. It
+shows only while a board is showing.
+
+- **The server launches it:** `POST /api/projects/:key/open-in-editor`
+  runs VS Code on the folder the registry holds for `:key`. The request
+  never names a path, and a body or query that does is ignored. The route
+  sits behind the same checks as every write (see "The local server"), and
+  `app.ts` handles it before the board API, which only mirrors the CLI's.
+- **`Code.exe`, not `code`.** On Windows, `code` on PATH is `code.cmd`,
+  which Node can only run through a shell, and the shell would parse the
+  path. `findVsCode()` in `src/server/editor.ts` finds the `Code.exe`
+  beside that `code.cmd`, else the default install locations. The path is
+  a single argument with no shell. `ELECTRON_RUN_AS_NODE` is removed from
+  the child's environment, since a server started from a VS Code terminal
+  could inherit it, and it would make `Code.exe` run the path as a script.
+- **Tests never start VS Code.** `startRadar` takes the launcher as
+  `openEditor`. Tests pass a stub, `main.ts` passes the real one, and
+  without one the route answers 501.
+- **Rejected: a `vscode://file/<path>` link.** It needs no server code,
+  but VS Code asks before opening a `vscode://file` link
+  (`security.promptForLocalFileProtocolHandling`, on by default). The
+  browser also asks the first time, once per origin. Turning VS Code's
+  prompt off would let any website open local folders without asking.
+  The server route avoids both prompts, and only Radar can call it.
+- **Rejected: `resolveRepoLink` returning `vscode://` URLs,** so that file
+  links inside tasks would open in VS Code. The board passes the host's
+  answer through react-markdown's `defaultUrlTransform`, which allows only
+  `http(s)`, `irc(s)`, `mailto`, and `xmpp`, so such a link would show as
+  a plain path. Not pursued.
+- **Verified** on Windows against a scratch registry: Radar's own origin
+  got a 204 and VS Code opened the folder (its name had a space). A foreign
+  `Origin` got a 403.
+- **Later:** "show in file explorer" fits the same route shape.
 
 **Shown and hidden projects** (done 2026-10-13). After two weeks of real use,
 the registry held about ten projects while only one to four were active at

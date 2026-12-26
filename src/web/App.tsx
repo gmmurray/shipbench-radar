@@ -10,7 +10,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ProjectList, ProjectSummary } from '../shared/types.ts';
-import { createProjectApi, listProjects, registryApi } from './api.ts';
+import {
+  createProjectApi,
+  listProjects,
+  openInEditor,
+  registryApi,
+} from './api.ts';
 import {
   subscribeToProjectChanges,
   subscribeToRegistryChanges,
@@ -348,6 +353,21 @@ export function App() {
     return () => clearTimeout(timer);
   }, [undo]);
 
+  // Opening the project on screen in VS Code. The server picks the folder
+  // from the registry; a failure (VS Code not found) says so briefly.
+  const [editorError, setEditorError] = useState<string | null>(null);
+  const openActiveInEditor = useCallback((key: string) => {
+    setEditorError(null);
+    openInEditor(key).catch((error: unknown) =>
+      setEditorError(error instanceof Error ? error.message : String(error)),
+    );
+  }, []);
+  useEffect(() => {
+    if (!editorError) return;
+    const timer = setTimeout(() => setEditorError(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [editorError]);
+
   // Boards stay mounted once opened, and inactive ones are hidden rather than
   // unmounted, so switching back is instant and keeps the open task, search,
   // and scroll. The board (0.6.0+) sends keyboard shortcuts only to the
@@ -439,6 +459,8 @@ export function App() {
         onProjectsPage={onProjectsPage}
         unread={unread}
         onHide={hideProject}
+        editorProject={boardKey ? (active ?? null) : null}
+        onOpenInEditor={openActiveInEditor}
       />
       {problem}
       <div className="radar-board">
@@ -455,6 +477,11 @@ export function App() {
           <button type="button" className="radar-button" onClick={undoHide}>
             Undo
           </button>
+        </div>
+      ) : null}
+      {editorError ? (
+        <div className="radar-toast" role="alert">
+          {editorError}
         </div>
       ) : null}
     </div>
@@ -476,6 +503,8 @@ function TabBar({
   onProjectsPage,
   unread,
   onHide,
+  editorProject,
+  onOpenInEditor,
 }: {
   projects: ProjectSummary[];
   activeKey: string | null;
@@ -484,6 +513,9 @@ function TabBar({
   onProjectsPage: boolean;
   unread: ReadonlySet<string>;
   onHide: (key: string) => void;
+  /** The project whose board is on screen, if any. */
+  editorProject: ProjectSummary | null;
+  onOpenInEditor: (key: string) => void;
 }) {
   const shown = projects.filter(p => !p.hidden);
   const hidden = projects.filter(p => p.hidden);
@@ -524,6 +556,16 @@ function TabBar({
           );
         })}
       </div>
+      {editorProject ? (
+        <button
+          type="button"
+          className="radar-tab radar-tab-manage radar-tab-editor"
+          title={`Open ${editorProject.path} in VS Code`}
+          onClick={() => onOpenInEditor(editorProject.key)}
+        >
+          Open in VS Code
+        </button>
+      ) : null}
       <ProjectsMenu
         hidden={hidden}
         unread={unread}

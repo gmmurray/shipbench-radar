@@ -82,6 +82,14 @@ export function listProjects(): Promise<ProjectList> {
   return request('/api/projects');
 }
 
+/** Ask the server to open a project's folder in VS Code. */
+export function openInEditor(key: string): Promise<void> {
+  return request(
+    `/api/projects/${encodeURIComponent(key)}/open-in-editor`,
+    write('POST'),
+  );
+}
+
 export interface AdditionInput {
   path: string;
   key?: string;

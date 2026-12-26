@@ -27,6 +27,9 @@ let alphaPath: string;
 let betaPath: string;
 let radar: RunningRadar;
 let port: number;
+/** Folders the stub editor was asked to open; never a real VS Code. */
+const opened: string[] = [];
+let editorFailure: Error | null = null;
 
 const send = (
   method: string,
@@ -81,6 +84,10 @@ beforeAll(async () => {
     registryPath: join(root, 'registry.json'),
     port: 0,
     webDir,
+    openEditor: async path => {
+      if (editorFailure) throw editorFailure;
+      opened.push(path);
+    },
   });
   port = radar.port;
 });
@@ -315,6 +322,66 @@ describe('project API', () => {
 
     const unknown = await send('GET', '/api/projects/nope/tasks');
     expect(unknown.status).toBe(404);
+  });
+});
+
+describe('open in editor', () => {
+  const route = '/api/projects/alpha/open-in-editor';
+
+  it("opens the project's registered folder", async () => {
+    opened.length = 0;
+    const reply = await sendJsonBody('POST', route);
+    expect(reply.status).toBe(204);
+    expect(opened).toEqual([alphaPath]);
+  });
+
+  it('ignores any path in the request', async () => {
+    opened.length = 0;
+    const reply = await sendJsonBody('POST', `${route}?path=C:/elsewhere`, {
+      path: 'C:/elsewhere',
+    });
+    expect(reply.status).toBe(204);
+    expect(opened).toEqual([alphaPath]);
+  });
+
+  it('refuses unknown and unavailable projects', async () => {
+    opened.length = 0;
+    const unknown = await sendJsonBody(
+      'POST',
+      '/api/projects/nope/open-in-editor',
+    );
+    expect(unknown.status).toBe(404);
+    const gone = await sendJsonBody(
+      'POST',
+      '/api/projects/gone/open-in-editor',
+    );
+    expect(gone.status).toBe(503);
+    expect(opened).toEqual([]);
+  });
+
+  it('opens nothing for a GET, a text/plain POST, or a foreign Origin', async () => {
+    opened.length = 0;
+    expect((await send('GET', route)).status).toBe(404);
+    const plain = await send('POST', route, {
+      headers: { 'content-type': 'text/plain' },
+    });
+    expect(plain.status).toBe(415);
+    const foreign = await send('POST', route, {
+      headers: { ...JSON_HEADERS, origin: 'https://evil.example' },
+    });
+    expect(foreign.status).toBe(403);
+    expect(opened).toEqual([]);
+  });
+
+  it('says why the editor could not be opened', async () => {
+    editorFailure = new Error('VS Code was not found.');
+    try {
+      const reply = await sendJsonBody('POST', route);
+      expect(reply.status).toBe(500);
+      expect(JSON.parse(reply.body).error).toMatch(/VS Code was not found/);
+    } finally {
+      editorFailure = null;
+    }
   });
 });
 

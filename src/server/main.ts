@@ -3,6 +3,7 @@ import type { ProjectList } from '../shared/types.ts';
 import { openBrowser } from './browser.ts';
 import { registryPathIn, resolveConfigDir } from './configDir.ts';
 import { KEY_HELP, listenForKeys, stopListening } from './console.ts';
+import { openInVsCode } from './editor.ts';
 import { HOST, startRadar } from './radar.ts';
 import { loadRegistry, type Registry, RegistryError } from './registry.ts';
 
@@ -72,6 +73,7 @@ try {
     extraOrigins: dev ? ['http://127.0.0.1:5173', 'http://localhost:5173'] : [],
     webDir,
     warn,
+    openEditor: openInVsCode,
   });
 
   const count = registry.projects.length;

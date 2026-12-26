@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ProjectList, ProjectSummary } from '../shared/types.ts';
+import type { OpenEditor } from './editor.ts';
 import type { EventHub } from './events.ts';
-import { coreErrorStatus, sendError, sendJson } from './http.ts';
+import { coreErrorStatus, sendError, sendJson, sendNoContent } from './http.ts';
 import { handleProjectApi } from './projectApi.ts';
 import { inspectProject, type Project } from './projects.ts';
 import { hiddenKeys } from './registry.ts';
@@ -21,6 +22,8 @@ export interface RadarAppOptions {
   webDir: string;
   /** Receives non-fatal project read warnings. */
   warn?: (line: string) => void;
+  /** Opens a project in an editor; without it, that route answers 501. */
+  openEditor?: OpenEditor;
 }
 
 const PROJECT_ROUTE = /^\/api\/projects\/([^/]+)(\/.*)?$/;
@@ -35,6 +38,30 @@ async function summarize(
   return status.available
     ? { ...base, name: status.config.name, available: true }
     : { ...base, name: null, available: false, reason: status.reason };
+}
+
+async function openProjectInEditor(
+  req: IncomingMessage,
+  res: ServerResponse,
+  project: Project,
+  openEditor: OpenEditor | undefined,
+): Promise<void> {
+  if (req.method !== 'POST') {
+    sendError(res, 404, 'Not found');
+    return;
+  }
+  if (!openEditor) {
+    sendError(res, 501, 'Opening projects in an editor is not enabled.');
+    return;
+  }
+  try {
+    await openEditor(project.entry.path);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    sendError(res, 500, `Could not open VS Code. ${detail}`);
+    return;
+  }
+  sendNoContent(res);
 }
 
 export function createRadarHandler(
@@ -103,6 +130,13 @@ export function createRadarHandler(
           503,
           `Project "${key}" is unavailable: ${status.reason}`,
         );
+        return;
+      }
+
+      // Radar's own route, not one of the board's: the board API below
+      // mirrors the CLI's. The folder is the registry's, never the request's.
+      if (projectMatch[2] === '/open-in-editor') {
+        await openProjectInEditor(req, res, project, options.openEditor);
         return;
       }
 

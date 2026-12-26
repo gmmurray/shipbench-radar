@@ -159,6 +159,10 @@ Radar has its own copy of ShipBench: the exact `@shipbench/core` and
   step 6).
 - The server binds `127.0.0.1` on a fixed port and rejects requests with a bad
   `Host`/`Origin` or a non-JSON write (DESIGN.md, "The local server").
+- Routes that start a process (`open-in-editor`, `src/server/editor.ts`)
+  take a project key and act on the registry's path for it, never a path
+  from the request. They spawn executables directly, with no shell. Tests
+  pass `startRadar` a stub `openEditor` and never launch real programs.
 - Registry entries are declarations; derived data goes in a separate,
   deletable cache file. UI preferences sit beside entries, not inside them.
 - Registry writes go through `src/server/registryFile.ts` (`editRegistry`):

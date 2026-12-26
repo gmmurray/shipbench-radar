@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import chokidar from 'chokidar';
 import { createRadarHandler } from './app.ts';
+import type { OpenEditor } from './editor.ts';
 import { createEventHub } from './events.ts';
 import { openProject, type Project } from './projects.ts';
 import {
@@ -26,6 +27,8 @@ export interface StartRadarOptions {
   extraOrigins?: readonly string[];
   webDir: string;
   warn?: (line: string) => void;
+  /** Opens a project in an editor. Tests pass a stub; main.ts the real one. */
+  openEditor?: OpenEditor;
 }
 
 export interface RunningRadar {
@@ -185,6 +188,7 @@ export async function startRadar(
     extraOrigins: options.extraOrigins,
     webDir: options.webDir,
     warn,
+    openEditor: options.openEditor,
   });
   server.on('request', (req, res) => void handler(req, res));
 
