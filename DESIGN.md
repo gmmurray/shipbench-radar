@@ -802,9 +802,9 @@ background service, and it avoids the dev-port clash a service would bring.
 ## Under consideration
 
 **A "needs you" list** (noted 2026-12-30, not started). One short list of the
-tasks waiting on you, across every registered project: flagged tasks, and
-tasks in review assigned to you. Each entry names its project and opens the
-task on its own board.
+tasks waiting on you, across every registered project: flagged tasks, plus
+whatever else a project's own process says is your turn. Each entry names its
+project and opens the task on its own board.
 
 - **The friction it would answer.** The dots say a project changed, not
   whether anything there needs you. With agents working in several repos,
@@ -813,20 +813,22 @@ task on its own board.
   projects, and no edits. It reads two signals each board already has and
   links to the task, so differing column sets never have to be reconciled.
   Radar would still store nothing: the list is derived from the task files.
-- **What it needs.** Flags mean the same thing to the tools everywhere
-  (`@shipbench/core/flag`). Review doesn't: each project names its own
-  columns, and `assignee` is a free label. The list has to know which column
-  is review and which name is yours, per project or by a shared habit.
+- **Flags first.** A flag is the one "look at this" signal every ShipBench
+  board shares (`@shipbench/core/flag`), so a flags-only list needs no setup.
+- **Anything else is a per-project setting in Radar.** Columns and assignee
+  names belong to each project, and a project may have no review step at all.
+  An optional filter on the registry entry (such as a column and an assignee)
+  would say what else counts as your turn there. Radar adapts to each board;
+  boards never have to share names to suit Radar.
 - **Waiting on the parallel work trial** in ShipBench ("Spike: use the main
-  checkout as the only board for parallel local work"). It tests whether an
-  assignee of `human` in review is a reliable sign that it's your turn. It
-  runs in one repository, where `shipbench task list --flagged` and
-  `--status review --assignee human` already give this list, so Radar only
-  adds something once work waits in several.
+  checkout as the only board for parallel local work"). It tests whether
+  flags alone are enough, or whether an assignee is also needed to show that
+  it's your turn. It runs in one repository, where `shipbench task list` and
+  its filters already give this list, so Radar only adds something once work
+  waits in several.
 - **What decides it.** How often you open more than one board to find out
   what needs you. Most days: build it. Rarely: the dots are enough.
-- **If it can't wait,** a smaller version lists every flagged task and
-  everything in review, whoever it's assigned to. That doesn't depend on
+- **If it can't wait,** build the flags-only list. That doesn't depend on
   the trial.
 
 Starting, watching, or messaging agents isn't part of this idea.
