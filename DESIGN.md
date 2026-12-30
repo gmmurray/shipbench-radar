@@ -810,7 +810,7 @@ project and opens the task on its own board.
   whether anything there needs you. With agents working in several repos,
   finding out means opening each board and looking.
 - **Why this isn't merging boards.** It has no columns, no ordering across
-  projects, and no edits. It reads two signals each board already has and
+  projects, and no edits. It reads signals each board already has and
   links to the task, so differing column sets never have to be reconciled.
   Radar would still store nothing: the list is derived from the task files.
 - **Flags first.** A flag is the one "look at this" signal every ShipBench
