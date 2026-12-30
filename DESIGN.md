@@ -799,12 +799,46 @@ background service, and it avoids the dev-port clash a service would bring.
   running, and still offers `o`. A port held by anything else is reported
   as such.
 
+## Under consideration
+
+**A "needs you" list** (noted 2026-12-30, not started). One short list of the
+tasks waiting on you, across every registered project: flagged tasks, and
+tasks in review assigned to you. Each entry names its project and opens the
+task on its own board.
+
+- **The friction it would answer.** The dots say a project changed, not
+  whether anything there needs you. With agents working in several repos,
+  finding out means opening each board and looking.
+- **Why this isn't merging boards.** It has no columns, no ordering across
+  projects, and no edits. It reads two signals each board already has and
+  links to the task, so differing column sets never have to be reconciled.
+  Radar would still store nothing: the list is derived from the task files.
+- **What it needs.** Flags mean the same thing to the tools everywhere
+  (`@shipbench/core/flag`). Review doesn't: each project names its own
+  columns, and `assignee` is a free label. The list has to know which column
+  is review and which name is yours, per project or by a shared habit.
+- **Waiting on the parallel work trial** in ShipBench ("Spike: use the main
+  checkout as the only board for parallel local work"). It tests whether an
+  assignee of `human` in review is a reliable sign that it's your turn. It
+  runs in one repository, where `shipbench task list --flagged` and
+  `--status review --assignee human` already give this list, so Radar only
+  adds something once work waits in several.
+- **What decides it.** How often you open more than one board to find out
+  what needs you. Most days: build it. Rarely: the dots are enough.
+- **If it can't wait,** a smaller version lists every flagged task and
+  everything in review, whoever it's assigned to. That doesn't depend on
+  the trial.
+
+Starting, watching, or messaging agents isn't part of this idea.
+
 ## Non-goals
 
 - Packaging, npm publishing, support, or a general audience. The source
   being public doesn't change this.
 - Storing tasks. Every board's tasks stay in its repository.
-- Merging boards into one view, or reconciling differing column sets.
+- Merging boards into one view, or reconciling differing column sets. A short
+  list of tasks that need you, linking to each board, would not be this (see
+  "Under consideration").
 - Cross-project search, or any cross-project index. A separate question with
   its own argument, currently open in the ShipBench spike.
 - Cross-repository task dependencies, and cross-project references in task
